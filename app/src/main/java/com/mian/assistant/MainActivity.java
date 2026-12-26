@@ -31,7 +31,9 @@ public class MainActivity extends Activity {
     tts = new TextToSpeech(this, s -> {});
     requestPermissions(new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE}, 1);
   }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); listen(); }
 
+  @Override protected void onPostCreate(Bundle b) { super.onPostCreate(b); if (b == null) listen(); }
   void listen() {
     Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
