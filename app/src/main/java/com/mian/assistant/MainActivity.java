@@ -48,15 +48,12 @@ public class MainActivity extends Activity {
   void say(String s) { out.setText(s); tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "m"); }
 
   void handle(String raw) {
-    String t = raw.toLowerCase(Locale.US).trim().replaceAll("whats app", "whatsapp");
-    // "Ali ko message karo ke main aa raha hoon"
+    String t = raw.toLowerCase(Locale.US).trim().replaceAll("what'?s ?app", "whatsapp");
     Matcher m = Pattern.compile("^(?:whatsapp (?:kholo |khol kar |par )?(?:aur )?)?(.+?) ko (?:whatsapp )?(?:par )?(?:message|msg)(?: karo| kar do| bhejo| likho)?(?: (?:ke|kay|ki))? (.+)$").matcher(t);
     if (m.find()) { contact(m.group(1), false, m.group(2)); return; }
     m = Pattern.compile("^(.+?) ko (?:call|phone)").matcher(t);
     if (m.find()) { contact(m.group(1), true, null); return; }
-    if (t.matches(".*\\b(kholo|khol do|open)\\b.*")) {
-      openApp(t.replaceAll("\\b(kholo|khol do|open|karo|app)\\b", "").trim()); return;
-    }
+    if (t.matches(".*\\b(kholo|kholen|kholdo|khol|open|chalao)\\b.*")) { openApp(t, raw); return; }
     say("Samajh nahi aaya: " + raw);
   }
 
@@ -76,7 +73,6 @@ public class MainActivity extends Activity {
     Map<String,String> found = exact.isEmpty() ? part : exact;
     if (found.isEmpty()) { say(name + " contacts mein nahi mila"); return; }
     String[] labels = found.keySet().toArray(new String[0]);
-    // Hamesha poochta hai, taake ghalat banday ko call ya message na jaye
     new AlertDialog.Builder(this).setTitle(call ? "Kis ko call karoon?" : "Kis ko message karoon?")
       .setItems(labels, (dg, i) -> act(found.get(labels[i]), call, msg))
       .setNegativeButton("Cancel", null).show();
@@ -95,16 +91,20 @@ public class MainActivity extends Activity {
     } catch (Exception e) { say("Ye kaam nahi ho saka"); }
   }
 
-  void openApp(String name) {
+  void openApp(String t, String raw) {
+    String want = t.replaceAll("\\b(kholo|kholen|kholdo|khol|do|open|chalao|karo|kar|app|application|ko|zara|mera|meri|mujhe|please|mian)\\b", "").replaceAll("[^a-z0-9]", "");
     Intent q = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-    String want = name.replace(" ", ""), pkg = null;
+    String pkg = null, found = "";
+    int best = 0;
     for (ResolveInfo r : getPackageManager().queryIntentActivities(q, 0)) {
-      String label = r.loadLabel(getPackageManager()).toString().toLowerCase(Locale.US).replace(" ", "");
-      if (label.equals(want)) { pkg = r.activityInfo.packageName; break; }
-      if (!want.isEmpty() && label.contains(want) && pkg == null) pkg = r.activityInfo.packageName;
+      String name = r.loadLabel(getPackageManager()).toString();
+      String label = name.toLowerCase(Locale.US).replaceAll("[^a-z0-9]", "");
+      if (label.isEmpty() || want.isEmpty()) continue;
+      int score = label.equals(want) ? 3 : (label.length() > 2 && want.contains(label)) ? 2 : (want.length() > 2 && label.contains(want)) ? 1 : 0;
+      if (score > best) { best = score; pkg = r.activityInfo.packageName; found = name; }
     }
-    if (pkg == null) { say(name + " app nahi mili"); return; }
-    say(name + " khol raha hoon");
+    if (pkg == null) { say("Maine suna: " + raw + ". Ye app nahi mili"); return; }
+    say(found + " khol raha hoon");
     startActivity(getPackageManager().getLaunchIntentForPackage(pkg));
   }
 
